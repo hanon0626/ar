@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-face-aframe.prod.js"></script>
+
+    <style>
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #hud {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 999;
+        }
+
+        button {
+            font-size: 18px;
+            padding: 10px;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="hud">
+        <button id="witchBtn">魔女</button>
+        <button id="angelBtn">天使</button>
+        <button id="bunnyBtn">うさぎ</button>
+        <button id="resetBtn">初期化</button>
+    </div>
+
+    <a-scene
+        mindar-face
+        renderer="colorManagement: true"
+        vr-mode-ui="enabled: false"
+        device-orientation-permission-ui="enabled: false">
+
+        <a-entity id="face" mindar-face-target="anchorIndex:10">
+            <a-gltf-model
+                id="accessory"
+                src="witch.glb"
+                visible="false">
+            </a-gltf-model>
+
+            <a-gltf-model
+                id="item"
+                visible="false">
+            </a-gltf-model>
+        </a-entity>
+        <a-camera active="false"></a-camera>
+    </a-scene>
+
+    <script>
+
+        const accessory = document.getElementById("accessory");
+        const item = document.getElementById("item");
+
+        const witchBtn = document.getElementById("witchBtn");
+        const angelBtn = document.getElementById("angelBtn");
+        const bunnyBtn = document.getElementById("bunnyBtn");
+        const resetBtn = document.getElementById("resetBtn");
+
+        function toWitch() {
+
+            accessory.setAttribute("src", "witch.glb");
+            accessory.setAttribute("visible", true);
+            accessory.setAttribute("position", "0 0.5 -0.5");
+            accessory.setAttribute("rotation", "0 -180 0");
+            accessory.setAttribute("scale", "2 3.2 2");
+
+            item.setAttribute("src", "stick.glb");
+            item.setAttribute("visible", true);
+            item.setAttribute("position", "1 -1 -2");
+            item.setAttribute("rotation", "0 0 0");
+            item.setAttribute("scale", "0.3 0.3 0.3");
+        }
+
+        function toAngel() {
+
+            accessory.setAttribute("src", "angel.glb");
+            accessory.setAttribute("visible", true);
+            accessory.setAttribute("position", "0 1 -0.4");
+            accessory.setAttribute("rotation", "0 0 0");
+            accessory.setAttribute("scale", "0.1 0.1 0.1");
+
+            item.setAttribute("src", "trumpet.glb");
+            item.setAttribute("visible", true);
+            item.setAttribute("position", "0.8 -1 -1");
+            item.setAttribute("rotation", "0 -60 0");
+            item.setAttribute("scale", "0.1 0.1 0.1");
+        }
+
+        function toBunny() {
+
+            accessory.setAttribute("src", "bunny.glb");
+            accessory.setAttribute("visible", true);
+            accessory.setAttribute("position", "0 0.7 -1");
+            accessory.setAttribute("rotation", "0 0 0");
+            accessory.setAttribute("scale", "0.009 0.009 0.009");
+
+            item.setAttribute("src", "carot.glb");
+            item.setAttribute("visible", true);
+            item.setAttribute("position", "1 -1 -2");
+            item.setAttribute("rotation", "0 0 0");
+            item.setAttribute("scale", "1 1 1");
+        }
+
+        function reset() {
+            accessory.setAttribute("visible", false);
+            item.setAttribute("visible", false);
+        }
+
+        witchBtn.addEventListener("click", toWitch);
+        angelBtn.addEventListener("click", toAngel);
+        bunnyBtn.addEventListener("click", toBunny);
+        resetBtn.addEventListener("click", reset);
+
+    </script>
+
+</body>
+</html>
