@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Document</title>
+    <link rel="icon" href="data:,">
+
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/projapayuri/aframe-vr-kit@v0.3.0/vr-kit.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+        }
+
+        #hud {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            z-index: 9999;
+            background: rgba(255,255,255,0.9);
+            padding: 12px 18px;
+            border-radius: 12px;
+            color: #b22222;
+            font-weight: bold;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+        }
+
+        select {
+            font-size: 18px;
+            padding: 5px;
+            width: 200px;
+        }
+
+        #countText {
+            font-size: 24px;
+        }
+
+        #messageText {
+            color: #245b91;
+        }
+
+        #resultText {
+            font-size: 24px;
+            color: #c00000;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="hud">
+        <select id="avatarChoice">
+            <option value="robot.glb">ロボット</option>
+            <option value="wolf.glb">狼</option>
+        </select>
+
+        <p>サンタを3人探そう！</p>
+        <p id="countText">0 / 3</p>
+        <p id="messageText">雪山を探検しよう！</p>
+        <p id="resultText"></p>
+    </div>
+
+    <footer style="
+        position: fixed;
+        bottom: 10px;
+        left: 10px;
+        padding: 8px;
+        font-size: 12px;
+        z-index: 9999;">
+        Chairlift and environment by Poly by Google [CC-BY]
+        (https://creativecommons.org/licenses/by/3.0/)
+        via Poly Pizza
+    </footer>
+
+    <a-scene>
+
+        <a-sky color="lightblue"></a-sky>
+        <a-entity
+            id="map"
+            gltf-model="snow.glb"
+            position="0 0 0"
+            scale="0.3 0.3 0.3"
+            walkable>
+        </a-entity>
+
+        <a-entity
+            id="avatar"
+            gltf-model="robot.glb"
+            position="0 0 -3"
+            scale="0.3 0.3 0.3"
+            avatar="
+                view:third;
+                avatarDirection:180;
+                walk:Robot_Walking;
+                idle:Robot_Wave;
+                cameraFollow:false;
+                moveSpeed:1;
+            ">
+        </a-entity>
+
+        <a-entity
+            id="rabbit"
+            gltf-model="Rabbit.glb"
+            position="-1 -0.1 -7"
+            scale="0.5 0.5 0.5"
+            ground="#map"
+            solid
+            avatar-motion="idle:Idle">
+        </a-entity>
+
+        <a-entity
+            id="santa1"
+            class="santa"
+            gltf-model="Santa%20Claus.glb"
+            position="-10 0 -12"
+            scale="0.3 0.3 0.3"
+            rotation="0 180 0">
+        </a-entity>
+        <a-entity
+            id="santa2"
+            class="santa"
+            gltf-model="Santa%20Claus.glb"
+            position="10 0 -20"
+            scale="0.3 0.3 0.3"
+            rotation="0 90 0">
+        </a-entity>
+
+        <a-entity
+            id="santa3"
+            class="santa"
+            gltf-model="Santa%20Claus.glb"
+            position="0 0 -30"
+            scale="0.3 0.3 0.3"
+            rotation="0 -90 0">
+        </a-entity>
+        <a-entity
+            id="clickCamera"
+            camera
+            position="0 1.6 0"
+            look-controls>
+            <a-cursor
+                raycaster="objects: .clickable; far: 20"
+                fuse="false"
+                color="red">
+            </a-cursor>
+        </a-entity>
+
+    </a-scene>
+
+    <script>
+
+        const avatar = document.getElementById("avatar");
+        const avatarChoice = document.getElementById("avatarChoice");
+
+        const countText = document.getElementById("countText");
+        const messageText = document.getElementById("messageText");
+        const resultText = document.getElementById("resultText");
+
+        const santas = [
+            document.getElementById("santa1"),
+            document.getElementById("santa2"),
+            document.getElementById("santa3")
+        ];
+
+        let count = 0;
+        let gameClear = false;
+        let nearbySanta = null;
+
+        const found = [false, false, false];
+
+        function changeAvatar() {
+
+            if (avatarChoice.value === "wolf.glb") {
+
+                avatar.setAttribute("gltf-model", "wolf.glb");
+                avatar.setAttribute("scale", "0.5 0.5 0.5");
+
+                avatar.setAttribute("avatar-motion", {
+                    walk: "Gallop",
+                    idle: "Idle"
+                });
+
+            } else {
+
+                avatar.setAttribute("gltf-model", "robot.glb");
+                avatar.setAttribute("scale", "0.3 0.3 0.3");
+                avatar.setAttribute("avatar-motion", {
+                    walk: "Robot_Walking",
+                    idle: "Robot_Wave"
+                });
+   }
+        }
+
+        avatarChoice.addEventListener("change", changeAvatar);
+
+        function distanceBetween(a, b) {
+
+            const p1 = new THREE.Vector3();
+            const p2 = new THREE.Vector3();
+
+            a.object3D.getWorldPosition(p1);
+            b.object3D.getWorldPosition(p2);
+
+            return p1.distanceTo(p2);
+        }
+
+        function checkSanta() {
+
+            if (gameClear) return;
+            nearbySanta = null;
+
+            let nearFound = false;
+
+            santas.forEach((santa, index) => {
+                if (found[index]) return;
+                const distance = distanceBetween(avatar, santa);
+                if (distance < 5) {
+                    nearbySanta = santa;
+                    nearFound = true;
+                    santa.setAttribute("scale", "0.4 0.4 0.4");
+                    santa.setAttribute("material", "emissive", "#ffff66");
+                } else {
+                    santa.setAttribute("scale", "0.3 0.3 0.3");
+                    santa.setAttribute("material", "emissive", "#000000");
+                }
+            });
+
+            if (nearFound) {
+                messageText.textContent =
+                    "サンタが近くにいるよ！クリックしてね！";
+            } else {
+                messageText.textContent =
+                    "雪山を探検してサンタを見つけよう！";
+            }
+        }
+
+        document.addEventListener("click", function () {
+
+            if (gameClear || nearbySanta === null) return;
+
+            const index = santas.indexOf(nearbySanta);
+
+            if (index === -1 || found[index]) return;
+
+            found[index] = true;
+
+            nearbySanta.setAttribute("visible", false);
+            nearbySanta.classList.remove("clickable");
+
+            count++;
+
+            countText.textContent = count + " / 3";
+
+            messageText.textContent =
+                "サンタを発見したよ！！";
+
+            nearbySanta = null;
+
+            if (count === 3) {
+
+                gameClear = true;
+
+                resultText.textContent =
+                    "MERRY CHRISTMAS!!";
+
+                messageText.textContent =
+                    "3人全員発見！おめでとう！";
+
+                avatar.setAttribute("avatar", "enabled", false);
+
+            }
+        });
+
+        santas.forEach((santa) => {
+
+            santa.addEventListener("model-loaded", function () {
+                santa.classList.add("clickable");
+            });
+        });
+
+        setInterval(checkSanta, 200);
+    </script>
+</body>
+</html>
